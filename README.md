@@ -35,6 +35,7 @@ El desarrollo se divide en dos partes:
 | Carpeta | Parte | Alcance |
 |---|---|---|
 | [`Proyecto/`](Proyecto) | **Proyecto** | Las 11 interfaces de la app (sin funcionalidad, datos de ejemplo fijos). |
+| [`Examen/`](Examen) | **Examen** | La app funcional: CRUD completo **en memoria** de clubes e inscripciones, con validaciones. |
 
 ## 🛠️ Tecnología
 
@@ -44,6 +45,7 @@ El desarrollo se divide en dos partes:
 | Diseño | **Material Design 3** (paquete `material_ui`), color principal azul `#2B5EA7` |
 | Plataforma | Android (minSdk 24, compileSdk / targetSdk 36) |
 | Código nativo | **Kotlin**: `MainActivity.kt` expone un `MethodChannel` para mostrar `android.widget.Toast` |
+| Estado | `ChangeNotifier` + `InheritedNotifier` (sin paquetes externos), datos en listas en memoria |
 | Idioma | Español (`GlobalMaterialLocalizations`, selector de hora en español) |
 | IDE | Android Studio 2026.2 + plugins **Flutter** y **Dart** |
 | Emulador | AVD *Medium Phone API 37* (1080×2400) |
@@ -102,13 +104,42 @@ Mapa de navegación: `Login → Explorar` · `tarjeta → Detalle` · `Unirme �
 `FAB → Nuevo club` · `campo Hora → Selector de hora` · `NavigationBar → Mis clubes / Perfil` ·
 `tap (Administro) → Editar club` · `pulsación larga → Confirmar → Toast`.
 
+## ✅ Examen: CRUD en memoria
+
+La carpeta [`Examen/`](Examen) parte de las mismas interfaces y agrega el repositorio en
+memoria `lib/state/app_state.dart` (`AppState`). Las pantallas lo leen con
+`AppScope.of(context)` y se redibujan solas tras cada cambio. No hay base de datos: al
+cerrar la app se recuperan los datos de ejemplo.
+
+| Operación | Club | Inscripción |
+|---|---|---|
+| **Create** | «Crear club» → formulario validado → `crearClub()` → SnackBar «Club creado» | «Unirme» → bottom sheet validado → `inscribir()` (suma un miembro) |
+| **Read** | Explorar (buscador + filtros), Detalle, Mis clubes › Administro | Mis clubes › Miembro, Perfil › Mis inscripciones, «Ya eres miembro» en Detalle |
+| **Update** | Editar club → `actualizarClub()` → SnackBar «Cambios guardados · DESHACER» | «Mi inscripción» / tocar una inscripción → `actualizarInscripcion()` |
+| **Delete** | 🗑 en Editar club → AlertDialog → `eliminarClub()` → **Toast** «Club eliminado» | Pulsación larga › «¿Salir del club?» → `cancelarInscripcion()` → **Toast** |
+
+Validaciones: correo `@epn.edu.ec` y contraseña de 6 caracteres o más; nombre de club
+sin repetir; categoría, días, hora y lugar obligatorios; cupos entre 1 y 500 y nunca menos
+que los miembros actuales; motivo de inscripción de 10 caracteres o más; no se puede
+entrar a clubes llenos o cerrados. Los contadores del perfil (clubes, administro,
+reuniones por semana) se calculan del estado.
+
+Pruebas automáticas (`Examen/test`): 5 pruebas unitarias del CRUD y 1 prueba de widget
+del login (`flutter test`: 6/6 correctas).
+
+| Login validado | Crear club validado | Club creado | Inscripción creada | Editar inscripción |
+|---|---|---|---|---|
+| ![](docs/capturas/examen/login_validacion.png) | ![](docs/capturas/examen/crear_club_validacion.png) | ![](docs/capturas/examen/club_creado.png) | ![](docs/capturas/examen/inscripcion_creada.png) | ![](docs/capturas/examen/inscripcion_editar.png) |
+| **Salir + Toast** | **Club editado + DESHACER** | **Eliminar club** | **Club eliminado + Toast** | **Mis inscripciones** |
+| ![](docs/capturas/examen/salir_toast.png) | ![](docs/capturas/examen/club_editado_deshacer.png) | ![](docs/capturas/examen/eliminar_club.png) | ![](docs/capturas/examen/club_eliminado_toast.png) | ![](docs/capturas/examen/mis_inscripciones.png) |
+
 ## 📂 Contenido del repositorio
 
 ```
 .
 ├── README.md                ← este documento
-├── docs/capturas/           ← capturas de las pantallas en el emulador
-└── Proyecto/                ← Parte 1: interfaces (no funcionales)
+├── docs/capturas/           ← capturas de las pantallas en el emulador (examen/ = CRUD)
+├── Proyecto/                ← Parte 1: interfaces (no funcionales)
     ├── android/             ← proyecto Android (Gradle Kotlin DSL)
     │   └── app/src/main/kotlin/ec/edu/epn/epn_clubes/MainActivity.kt   ← MethodChannel del Toast
     ├── lib/
@@ -122,6 +153,11 @@ Mapa de navegación: `Login → Explorar` · `tarjeta → Detalle` · `Unirme �
     │   └── widgets/         ← ClubCard, ClubAvatar, EstadoChip, AvatarStack…
     ├── test/                ← prueba de widget
     └── video/EPN_Clubes_Proyecto_interfaces.mp4
+└── Examen/                  ← Parte 2: CRUD funcional en memoria (misma estructura)
+    ├── lib/state/app_state.dart   ← AppState (CRUD) + AppScope (InheritedNotifier)
+    ├── lib/screens/         ← pantallas conectadas al estado y con validaciones
+    ├── test/                ← pruebas del CRUD y del login
+    └── video/EPN_Clubes_Examen_CRUD.mp4
 ```
 
 ## ▶️ Cómo abrir y ejecutar
@@ -149,7 +185,7 @@ cd cuasapaz-guilcamaigua-jonathan-franklin-movgr2
 
 ### Opción A · Android Studio
 
-1. *File → Open…* y seleccionar la carpeta **`Proyecto`** (no la raíz del repositorio).
+1. *File → Open…* y seleccionar la carpeta **`Proyecto`** o **`Examen`** (no la raíz del repositorio).
 2. Si aparece el aviso, pulsar **Pub get** (o ejecutar `flutter pub get`).
 3. En *Device Manager* iniciar el emulador.
 4. Elegir `main.dart` como configuración y pulsar **Run ▶** (`Shift + F10`).
@@ -157,10 +193,13 @@ cd cuasapaz-guilcamaigua-jonathan-franklin-movgr2
 ### Opción B · Terminal
 
 ```powershell
-cd Proyecto
+cd Examen        # o: cd Proyecto
 flutter pub get
 flutter run
 ```
+
+Para el Examen se puede ingresar con cualquier correo `@epn.edu.ec` y una contraseña de
+6 caracteres o más (por ejemplo `estudiante@epn.edu.ec` / `clave123`).
 
 ### Notas
 
@@ -168,7 +207,7 @@ flutter run
   `android.overridePathCheck=true` en `android/gradle.properties`), pero la compilación
   **release** falla al generar el código AOT. Para un APK release, compilar desde una ruta
   sin tildes o crear una unidad virtual con `subst R: "<ruta del repositorio>"` y luego
-  ejecutar `flutter build apk --release` dentro de `R:\Proyecto`.
+  ejecutar `flutter build apk --release` dentro de `R:\Proyecto` o `R:\Examen`.
 - Pruebas: `flutter test` · Análisis estático: `flutter analyze`.
 
 ## 🎬 Videos
@@ -176,6 +215,7 @@ flutter run
 | Parte | Contenido | Archivo |
 |---|---|---|
 | Proyecto | Recorrido por las 11 interfaces en el emulador de Android Studio | [`Proyecto/video/EPN_Clubes_Proyecto_interfaces.mp4`](Proyecto/video/EPN_Clubes_Proyecto_interfaces.mp4) |
+| Examen | Funcionamiento del CRUD en el emulador: login validado → buscar/filtrar → crear club → inscribirse → editar inscripción → salir del club (Toast) → editar club (DESHACER) → eliminar club (Toast) → perfil y cerrar sesión | [`Examen/video/EPN_Clubes_Examen_CRUD.mp4`](Examen/video/EPN_Clubes_Examen_CRUD.mp4) |
 
 ## 📄 Créditos
 
